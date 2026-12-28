@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Карта ловушек ГАИ</title>
+    <style>
+        body, html { margin: 0; padding: 0; height: 100%; font-family: sans-serif; }
+        #map { width: 100%; height: 100%; }
+        .popup-title { font-weight: bold; font-size: 14px; margin-bottom: 4px; color: #d32f2f; }
+        .popup-addr { font-size: 12px; color: #555; margin-bottom: 6px; }
+        .popup-desc { font-size: 13px; line-height: 1.4; color: #222; }
+    </style>
+    <script>
+        const u = "https://" + "https://unpkg.com";
+        const c = "https://" + "https://cloudflare.com";
+
+        const css = document.createElement("link");
+        css.rel = "stylesheet";
+        css.href = u + "leaflet@1.9.4/dist/leaflet.css";
+        document.head.appendChild(css);
+
+        function loadScript(src, callback) {
+            const s = document.createElement("script");
+            s.src = src;
+            s.onload = callback;
+            document.head.appendChild(s);
+        }
+
+        window.onload = function() {
+            loadScript(u + "leaflet@1.9.4/dist/leaflet.js", function() {
+                loadScript(c + "PapaParse/5.4.1/papaparse.min.js", initMap);
+            });
+        };
+    </script>
+</head>
+<body>
+    <div id="map"></div>
+    <script>
+        // ВСТАВЬТЕ СЮДА СВОЮ ССЫЛКУ НА CSV ИЗ GOOGLE ТАБЛИЦЫ (лист Main)
+        const CSV_URL = "ВАША_ССЫЛКА_НА_CSV";
+
+        function initMap() {
+            const map = L.map('map').setView([53.9006, 27.5590], 11);
+
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap'
+            }).addTo(map);
+
+            Papa.parse(CSV_URL, {
+                download: true,
+                header: true,
+                skipEmptyLines: true,
+                complete: function(results) {
+                    results.data.forEach(row => {
+                        if (row.status && row.status.trim() === 'Одобрено' && row.latitude && row.longitude) {
+                            const lat = parseFloat(row.latitude.replace(',', '.'));
+                            const lng = parseFloat(row.longitude.replace(',', '.'));
+                            
+                            if (!isNaN(lat) && !isNaN(lng)) {
+                                const popupContent = `
+                                    <div class="popup-title">⚠️ ${row.type_mis || 'Ошибка'}</div>
+                                    <div class="popup-addr">📍 ${row.city || ''}, ${row.district || ''} (${row.street || ''})</div>
+                                    <div class="popup-desc">${row.description || ''}</div>
+                                `;
+                                L.marker([lat, lng]).addTo(map).bindPopup(popupContent);
+                            }
+                        }
+                    });
+                }
+            });
+        }
+    </script>
+</body>
+</html>
